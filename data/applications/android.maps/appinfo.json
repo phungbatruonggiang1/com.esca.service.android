@@ -1,0 +1,7 @@
+{
+  "id": "android.maps",
+  "title": "Google Maps",
+  "type": "android",
+  "package": "com.google.android.apps.maps",
+  "removable": false
+}

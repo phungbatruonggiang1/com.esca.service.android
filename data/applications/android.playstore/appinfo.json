@@ -1,0 +1,7 @@
+{
+  "id": "android.playstore",
+  "title": "Play Store",
+  "type": "android",
+  "package": "com.android.vending",
+  "removable": false
+}

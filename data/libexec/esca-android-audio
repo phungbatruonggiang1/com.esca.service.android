@@ -1,0 +1,24 @@
+#!/bin/sh
+# Android's own PipeWire (SDD-81 FR06): a PulseAudio socket in the session
+# user's runtime directory, which Waydroid mounts into Android, with one
+# sink, the ALSA loopback that esca-audiod mixes (SDD-51). Separate from
+# anything else on the board, so Android cannot reach the real speaker.
+#
+# Runs until killed; esca-androidd starts it before the session.
+set -eu
+user=${ESCA_ANDROID_USER:-weston}
+uid=$(id -u "$user")
+run=/run/user/$uid
+conf=/usr/share/esca/android/pipewire-android.conf
+as_user() {
+    if [ "$(id -u)" = "$uid" ]; then env XDG_RUNTIME_DIR="$run" "$@"; else runuser -u "$user" -- env XDG_RUNTIME_DIR="$run" "$@"; fi
+}
+as_user pipewire -c "$conf" &
+pw=$!
+trap 'kill $pw $wp 2>/dev/null; wait' INT TERM EXIT
+# The session manager links Android's streams to the loopback sink.
+i=0
+until [ -S "$run/esca-android-pw" ] || [ $i -ge 50 ]; do i=$((i + 1)); sleep 0.1; done
+as_user env PIPEWIRE_REMOTE=esca-android-pw XDG_CONFIG_HOME=/usr/share/esca/android/xdg wireplumber &
+wp=$!
+wait $pw

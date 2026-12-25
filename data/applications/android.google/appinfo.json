@@ -1,0 +1,7 @@
+{
+  "id": "android.google",
+  "title": "Google",
+  "type": "android",
+  "package": "com.google.android.googlequicksearchbox",
+  "removable": false
+}

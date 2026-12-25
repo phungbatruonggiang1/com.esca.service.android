@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs a Waydroid command as the Wayland session user, for esca-androidd
+# (root): the Android session and its windows belong to that user.
+#
+#   esca-android-as-user waydroid session start
+set -eu
+user=${ESCA_ANDROID_USER:-weston}
+uid=$(id -u "$user")
+run=/run/user/$uid
+# Weston names its socket wayland-0 on some images and wayland-1 on others.
+display=${WAYLAND_DISPLAY:-}
+if [ -z "$display" ]; then
+    for s in "$run"/wayland-*; do
+        case $s in *.lock) continue ;; esac
+        [ -S "$s" ] && { display=${s##*/}; break; }
+    done
+fi
+[ "$(id -u)" = "$uid" ] && exec env XDG_RUNTIME_DIR="$run" WAYLAND_DISPLAY="${display:-wayland-1}" "$@"
+exec runuser -u "$user" -- env XDG_RUNTIME_DIR="$run" WAYLAND_DISPLAY="${display:-wayland-1}" "$@"

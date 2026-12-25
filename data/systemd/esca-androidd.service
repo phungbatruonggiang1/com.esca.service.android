@@ -1,0 +1,23 @@
+[Unit]
+Description=ESCA Android guest (Waydroid)
+Requires=dbus.socket
+After=dbus.socket waydroid-container.service esca-guardd.service
+Wants=waydroid-container.service
+Before=esca-platform.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/sbin/esca-androidd
+Restart=on-failure
+RestartSec=3
+WatchdogSec=30s
+# Root: Waydroid's container, shell and logcat need it, and so do the cgroup
+# limits; the session itself runs as the Wayland user (esca-android-as-user).
+User=root
+# Stopping the service leaves Android stopped too.
+KillMode=mixed
+TimeoutStopSec=30
+
+[Install]
+WantedBy=esca-platform.target

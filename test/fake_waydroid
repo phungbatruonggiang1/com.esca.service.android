@@ -1,0 +1,27 @@
+#!/bin/bash
+# A pretend `waydroid` for test/integration.sh; state lives in $FAKE_WD.
+# Android "boots" 2 s after the session starts, unless $FAKE_WD/never-boot exists.
+W=${FAKE_WD:?}
+running() { [ -e "$W/running" ]; }
+booted() { running && [ ! -e "$W/never-boot" ] && [ $(( $(date +%s) - $(cat "$W/started") )) -ge 2 ]; }
+case "$1 $2" in
+"session start")
+    date +%s > "$W/started"; touch "$W/running"; echo start >> "$W/sessions"
+    while [ ! -e "$W/stop" ]; do sleep 0.2; done
+    rm -f "$W/running" "$W/stop"; exit 0 ;;
+"session stop") running && touch "$W/stop"; exit 0 ;;
+"status "*) running && printf 'Session:\tRUNNING\n' || printf 'Session:\tSTOPPED\n' ;;
+"prop get") booted && echo 1 || echo "" ;;
+"shell pidof") booted && echo 812 || exit 1 ;;
+"logcat "*|"logcat")
+    # Follow by polling: this host's inotify watches can run out.
+    touch "$W/logcat"; off=$(stat -c %s "$W/logcat")
+    while :; do
+        size=$(stat -c %s "$W/logcat")
+        if [ "$size" -gt "$off" ]; then tail -c +$((off + 1)) "$W/logcat" | head -c $((size - off)); off=$size; fi
+        sleep 0.2
+    done ;;
+"app launch") echo "$3" >> "$W/launched" ;;
+"app list") printf 'Name: Maps\npackageName: com.google.android.apps.maps\nName: Play Store\npackageName: com.android.vending\n' ;;
+*) echo "fake waydroid: $*" >&2; exit 1 ;;
+esac
